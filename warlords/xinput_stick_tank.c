@@ -1,6 +1,4 @@
-#include <windows.h>
-#include <xinput.h>
-#include <math.h>
+#include "../stick_as_dpad.h"
 
 /* The game uses tank controls for the d-pad only, so the left stick is reported as d-pad presses. */
 
@@ -38,37 +36,14 @@ static BOOL load_next(HMODULE self)
     return next_get_state && next_set_state && next_get_capabilities && next_get_audio_guids;
 }
 
-static WORD dpad_from_stick(SHORT x, SHORT y)
-{
-    static const WORD SECTORS[8] = {
-        XINPUT_GAMEPAD_DPAD_RIGHT,
-        XINPUT_GAMEPAD_DPAD_RIGHT | XINPUT_GAMEPAD_DPAD_UP,
-        XINPUT_GAMEPAD_DPAD_UP,
-        XINPUT_GAMEPAD_DPAD_UP | XINPUT_GAMEPAD_DPAD_LEFT,
-        XINPUT_GAMEPAD_DPAD_LEFT,
-        XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_DOWN,
-        XINPUT_GAMEPAD_DPAD_DOWN,
-        XINPUT_GAMEPAD_DPAD_DOWN | XINPUT_GAMEPAD_DPAD_RIGHT,
-    };
-    const double PI = 3.14159265358979323846;
-    double fx = x, fy = y;
-
-    if (fx * fx + fy * fy <= (double)XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE * XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)
-        return 0;
-    return SECTORS[(int)floor(atan2(fy, fx) / (PI / 4) + 8.5) % 8];
-}
-
 /* The game reads the pad from the system xinput1_4.dll, not through XINPUT9_1_0, so that DLL's export is pointed here. */
 static DWORD (WINAPI *system_get_state)(DWORD, XINPUT_STATE *);
 
 static DWORD WINAPI get_state_with_stick_as_dpad(DWORD user, XINPUT_STATE *state)
 {
     DWORD status = system_get_state(user, state);
-    if (status == ERROR_SUCCESS) {
-        state->Gamepad.wButtons |= dpad_from_stick(state->Gamepad.sThumbLX, state->Gamepad.sThumbLY);
-        state->Gamepad.sThumbLX = 0;
-        state->Gamepad.sThumbLY = 0;
-    }
+    if (status == ERROR_SUCCESS)
+        report_stick_as_dpad(state);
     return status;
 }
 

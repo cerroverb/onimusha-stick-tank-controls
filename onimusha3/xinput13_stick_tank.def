@@ -1,0 +1,4 @@
+LIBRARY xinput1_3
+EXPORTS
+    XInputGetState=StickAsDpadGetState @2
+    XInputSetState=ForwardSetState @3
